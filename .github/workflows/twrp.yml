@@ -1,1 +1,71 @@
 
+
+name: Compilar TWRP - Motorola One Hyper
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Preparar arvore do dispositivo
+        uses: actions/checkout@v4
+        with:
+          path: device/motorola/def
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison \
+            build-essential zip curl zlib1g-dev gcc-multilib \
+            g++-multilib libc6-dev-i386 libncurses5-dev \
+            lib32ncurses5-dev x11proto-core-dev libx11-dev \
+            lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc \
+            unzip fontconfig python3
+
+      - name: Instalar Repo
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -L https://storage.googleapis.com/git-repo-downloads/repo \
+            -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Baixar fontes TWRP
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/twrp"
+          cd "$GITHUB_WORKSPACE/twrp"
+          repo init --depth=1 \
+            -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git \
+            -b twrp-10.0
+          repo sync -c --no-clone-bundle --no-tags -j2
+
+      - name: Adicionar dependencias do aparelho
+        run: |
+          cd "$GITHUB_WORKSPACE/twrp"
+          git clone --depth=1 -b android-10 \
+            https://github.com/TeamWin/android_device_qcom_twrp-common.git \
+            device/qcom/twrp-common
+          git clone --depth=1 -b android-10 \
+            https://github.com/ixmoe/android_kernel_motorola_sm6150-def.git \
+            kernel/motorola/sm6150
+
+      - name: Compilar recovery
+        run: |
+          cd "$GITHUB_WORKSPACE/twrp"
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          source build/envsetup.sh
+          lunch omni_def-eng
+          mka recoveryimage -j2
+
+      - name: Publicar imagem
+        uses: actions/upload-artifact@v4
+        with:
+          name: TWRP-Motorola-One-Hyper
+          path: twrp/out/target/product/def/recovery.img
+          if-no-files-found: error
+          retention-days: 7
