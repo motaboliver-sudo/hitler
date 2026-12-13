@@ -34,14 +34,16 @@ jobs:
           chmod +x "$HOME/bin/repo"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
+    
       - name: Baixar fontes TWRP
         run: |
           mkdir -p "$GITHUB_WORKSPACE/twrp"
           cd "$GITHUB_WORKSPACE/twrp"
           repo init --depth=1 \
-            -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git \
+            -u https://github.com/wuyinliangshu/platform_manifest_twrp_omni.git \
             -b twrp-10.0-deprecated
           repo sync -c --no-clone-bundle --no-tags -j2
+
 
       - name: Adicionar dependencias do aparelho
         run: |
