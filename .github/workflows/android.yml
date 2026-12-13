@@ -1,1 +1,20 @@
 
+
+name: Verificar ambiente TWRP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Verificar espaço disponível
+        run: |
+          echo "=== ESPAÇO EM DISCO ==="
+          df -h /
+          echo "=== MEMÓRIA RAM ==="
+          free -h
+          echo "=== PROCESSADORES ==="
+          nproc
